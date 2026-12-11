@@ -12,7 +12,8 @@ integer or yes/no), the answer is visible only in the figure, and every source
 document has an open-source Verilog implementation on GitHub.
 
 > Paper: *SiliconEye: A Multi-modal Understanding Benchmark for Hardware
-> Design* (preprint, 2026). See [Citation](#citation).
+> Design* ([arXiv:2612.09904](https://arxiv.org/abs/2612.09904), NeurIPS 2026
+> Workshop: AI for Chip Design). See [Citation](#citation).
 
 ## What is in this repository
 
@@ -173,12 +174,16 @@ python scripts/setup_images.py --dataset      # → dataset/images/<paper>/fig_N
 ## Citation
 
 ```bibtex
-@article{siliconeye2026,
-  title   = {SiliconEye: A Multi-modal Understanding Benchmark for Hardware Design},
-  author  = {Ranga, Sriram and Korkmaz, Mehmet An{\i}l and Bendale, Aneesh and
-             Lakshminarayan, Pranav and Chattopadhyay, Anupam and Bhattacharjee, Debjyoti},
-  year    = {2026},
-  note    = {Preprint}
+@misc{siliconeye2026,
+  title         = {SiliconEye: A Multi-modal Understanding Benchmark for Hardware Design},
+  author        = {Ranga, Sriram and Korkmaz, Mehmet An{\i}l and Bendale, Aneesh and
+                   Lakshminarayan, Pranav and Chattopadhyay, Anupam and Bhattacharjee, Debjyoti},
+  year          = {2026},
+  eprint        = {2612.09904},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AR},
+  url           = {https://arxiv.org/abs/2612.09904},
+  note          = {NeurIPS 2026 Workshop: AI for Chip Design}
 }
 ```
 
