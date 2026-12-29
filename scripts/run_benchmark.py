@@ -437,9 +437,15 @@ async def run(
     }, indent=2), encoding="utf-8")
 
     # Resume: skip (question × model_id × repeat) already recorded.
+    # Rows with status "error" (network / HTTP / schema / missing-image
+    # failures) are NOT treated as done: the model never answered, so the call
+    # is retried on resume instead of being frozen in as a wrong answer.
+    # "empty_content" is a real model response and stays done.
     done: set[tuple[str, str, int]] = set()
     if ndjson_path.exists():
         for r in _iter_ndjson(ndjson_path):
+            if r.get("status") == "error":
+                continue
             k = (r.get("question_id"), r.get("model_id"), r.get("repeat"))
             if all(x is not None for x in k):
                 done.add(k)  # type: ignore[arg-type]
@@ -536,9 +542,19 @@ def _log_row(i: int, total: int, row: dict) -> None:
 def _write_summary(md_path: Path, ndjson_path: Path, model_cfgs: list[dict],
                    questions: list[dict], repeats: int, run_id: str) -> None:
     rows = list(_iter_ndjson(ndjson_path))
+    # Collapse to one row per (question_id, model_id, repeat). A failed call
+    # ("error") is retried on resume, so the ndjson can hold an error row
+    # followed by the retry's row; the latest non-error row wins. If every
+    # attempt errored, the error row is kept and reported as "not done".
+    latest: dict[tuple[str, str, Any], dict] = {}
+    for r in rows:
+        k = (r["question_id"], r["model_id"], r.get("repeat"))
+        if r.get("status") == "error" and k in latest and latest[k].get("status") != "error":
+            continue
+        latest[k] = r
     # Index rows by (question_id, model_id) -> list of rows
     grouped: dict[tuple[str, str], list[dict]] = defaultdict(list)
-    for r in rows:
+    for r in latest.values():
         grouped[(r["question_id"], r["model_id"])].append(r)
 
     # Union current YAML configs with anything already in the ndjson from
@@ -590,18 +606,21 @@ def _write_summary(md_path: Path, ndjson_path: Path, model_cfgs: list[dict],
     # Per-model overall accuracy + latency
     per_model_stats: dict[str, dict] = {}
     for mc in model_cfgs:
-        stats = {"correct": 0, "wrong": 0, "unparsed": 0, "empty": 0, "error": 0, "total": 0, "latencies": []}
+        stats = {"correct": 0, "wrong": 0, "unparsed": 0, "empty": 0, "not_done": 0, "total": 0, "latencies": []}
         for q in questions:
             for r in grouped.get((q["id"], mc["id"]), []):
-                stats["total"] += 1
                 st = r.get("status")
+                if st not in ("ok", "empty_content"):
+                    # Call failed and was never answered: not done, so it is
+                    # excluded from the accuracy denominator rather than
+                    # scored as wrong. Re-run the same --run-id to retry it.
+                    stats["not_done"] += 1
+                    continue
+                stats["total"] += 1
                 if st == "empty_content":
                     stats["empty"] += 1
                     if isinstance(r.get("elapsed"), (int, float)):
                         stats["latencies"].append(r["elapsed"])
-                    continue
-                if st != "ok":
-                    stats["error"] += 1
                     continue
                 ic = r.get("is_correct")
                 if ic is True: stats["correct"] += 1
@@ -642,7 +661,7 @@ def _write_summary(md_path: Path, ndjson_path: Path, model_cfgs: list[dict],
         "",
         "## Overall accuracy",
         "",
-        "| Model | Correct | Wrong | Unparsed | Empty | Error | Accuracy | Avg latency |",
+        "| Model | Correct | Wrong | Unparsed | Empty | Not done | Accuracy | Avg latency |",
         "|---|--:|--:|--:|--:|--:|--:|--:|",
     ]
     for mc in model_cfgs:
@@ -651,8 +670,12 @@ def _write_summary(md_path: Path, ndjson_path: Path, model_cfgs: list[dict],
         lat = (sum(s["latencies"]) / max(1, len(s["latencies"])))
         lines.append(
             f"| `{mc['id']}` | {s['correct']} | {s['wrong']} | {s['unparsed']} | "
-            f"{s['empty']} | {s['error']} | {acc:.1f}% | {lat:.2f}s |"
+            f"{s['empty']} | {s['not_done']} | {acc:.1f}% | {lat:.2f}s |"
         )
+    if any(s["not_done"] for s in per_model_stats.values()):
+        lines.append("")
+        lines.append("_**Not done** = API call failed (network / HTTP / schema error) and was never answered. "
+                     "These are excluded from Accuracy, not counted as wrong; re-run the same `--run-id` to retry them._")
 
     lines += ["", "## Per-question results", ""]
     for q in questions:
@@ -734,7 +757,7 @@ def _write_summary(md_path: Path, ndjson_path: Path, model_cfgs: list[dict],
                     cells.append(f"⌀ empty<br/><sub>finish={r.get('finish_reason','?')}</sub>")
                     continue
                 if st != "ok":
-                    cells.append(f"❌ err<br/><sub>{(r.get('reason') or '')[:30]}</sub>")
+                    cells.append(f"⏳ not done<br/><sub>{(r.get('reason') or '')[:30]}</sub>")
                     continue
                 ic = r.get("is_correct")
                 parsed = r.get("parsed_answer")
