@@ -124,28 +124,42 @@ Breakdown of the 100 items: 48 numerical · 30 multiple-choice · 18 yes/no ·
 paper, 3 component datasheets, 2 interface/protocol specifications, 1 ISA
 manual).
 
-## Reference results (from the paper)
+## Reference results (100 items)
 
-Accuracy on the 100 items with the original figures vs. the 5 %-resized
-figures (all models routed through OpenRouter, temperature 0):
+Accuracy on the current 100 items in `questions.yaml`, with the original
+figures vs. figures downsampled to 5 % and upsampled back
+(`--degraded resize_roundtrip/5`). All models routed through OpenRouter,
+temperature 0, one attempt per item. Calls whose API request failed are
+reported as *not done* and left out of the denominator (shown in brackets
+where it is below 100), not scored as wrong.
 
-| Model | Original | Degraded |
-|---|---:|---:|
-| Claude Opus 5 (thinking on) | 88.1 % | 59.5 % |
-| Claude Opus 5 (thinking off) | 86.9 % | 45.2 % |
-| Qwen3.8-27B (reasoning high) | 83.3 % | 29.8 % |
-| Qwen3.8-27B (reasoning low) | 79.8 % | 36.9 % |
-| Claude Sonnet 5 (thinking on) | 77.4 % | 40.5 % |
-| Claude Sonnet 5 (thinking off) | 73.8 % | 38.1 % |
-| Inkling-small (thinking on) | 72.6 % | 42.9 % |
-| Claude Haiku 4.5 (thinking on) | 65.5 % | 31.0 % |
-| Qwen3.8-27B (reasoning off) | 64.3 % | 39.3 % |
-| Claude Haiku 4.5 (thinking off) | 63.1 % | 38.1 % |
-| Inkling-small (thinking off) | 59.5 % | 38.1 % |
+| Model | Original | Original excl. q8m/q8n ¹ | Degraded |
+|---|---:|---:|---:|
+| Claude Opus 5 (thinking on) | 90.0 % (90/100) | 89.8 % (88/98) | 60.8 % (59/97) |
+| Claude Opus 5 (thinking off) | 89.0 % (89/100) | 88.8 % (87/98) | 44.9 % (44/98) |
+| Qwen3.8-27B (reasoning high) | 79.0 % (79/100) | 78.6 % (77/98) | 26.3 % (26/99) |
+| Claude Sonnet 5 (thinking on) | 77.0 % (77/100) | 77.6 % (76/98) | 36.4 % (36/99) |
+| Qwen3.8-27B (reasoning low) | 76.8 % (76/99) | 77.3 % (75/97) | 35.0 % (35/100) |
+| Claude Sonnet 5 (thinking off) | 71.0 % (71/100) | 71.4 % (70/98) | 36.0 % (36/100) |
+| Inkling-small (thinking on) | 70.0 % (70/100) | 69.4 % (68/98) | 40.0 % (40/100) |
+| Qwen3.8-27B (reasoning off) | 60.0 % (60/100) | 60.2 % (59/98) | 36.4 % (36/99) |
+| Claude Haiku 4.5 (thinking on) | 60.0 % (60/100) | 59.2 % (58/98) | 29.0 % (29/100) |
+| Claude Haiku 4.5 (thinking off) | 58.0 % (58/100) | 57.1 % (56/98) | 36.0 % (36/100) |
+| Inkling-small (thinking off) | 55.0 % (55/100) | 54.1 % (53/98) | 33.0 % (33/100) |
 
-Format-weighted chance level is 18.1 %. Because the source documents are
-publicly indexed and may have been seen in pre-training, treat SiliconEye as a
+¹ The gold answers for `q8m` and `q8n` are under review; see the notes above
+those items in `questions.yaml`.
+
+Format-weighted chance level for the 100 items is 17.1 %. With 100 items, a
+95 % interval on any single score is roughly ±8 points, so neighbouring rows
+are not meaningfully separated. Because the source documents are publicly
+indexed and may have been seen in pre-training, treat SiliconEye as a
 diagnostic comparison rather than a definitive ranking.
+
+> **Earlier versions of this README** listed scores (e.g. 88.1 % for Opus 5)
+> that came from an earlier 84-item version of the benchmark and a 5 % resize
+> (non-round-trip) degraded condition, while labelling them as 100-item
+> results. The table above replaces them.
 
 ## The corpus
 
